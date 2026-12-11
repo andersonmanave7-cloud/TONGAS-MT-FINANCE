@@ -113,7 +113,7 @@ function wo({page:e,days:t}){if([`Dashboard`,`Entradas de caixa`,`Pagamentos`,`F
  let [currency,setCurrency]=(0,l.useState)(()=>{try{return localStorage.getItem("mtf.currency")||"MZN"}catch{return "MZN"}}),
  [timezone,setTimezone]=(0,l.useState)(()=>{try{return localStorage.getItem("mtf.timezone")||"Africa/Maputo"}catch{return "Africa/Maputo"}}),
  [dateStyle,setDateStyle]=(0,l.useState)(()=>{try{return localStorage.getItem("mtf.dateStyle")||"pt-MZ"}catch{return "pt-MZ"}}),
- [notice,setNotice]=(0,l.useState]("");
+ [notice,setNotice]=(0,l.useState)("");
  function save(){try{localStorage.setItem("mtf.currency",currency);localStorage.setItem("mtf.timezone",timezone);localStorage.setItem("mtf.dateStyle",dateStyle);setNotice("Preferências guardadas neste dispositivo.")}catch{setNotice("Não foi possível guardar as preferências neste dispositivo.")}}
  return (0,I.jsxs)(I.Fragment,{children:[
   (0,I.jsxs)("section",{className:"card",children:[
