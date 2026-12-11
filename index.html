@@ -153,6 +153,8 @@ function renderSettings(){
   '<section class="card"><div class="card-head"><h2>Auditoria e integridade</h2></div><p class="muted">As confirmações e os cancelamentos devem manter os respetivos responsáveis, datas e motivos no Supabase. Não foi adicionada nenhuma tabela de auditoria presumida nem qualquer escrita administrativa nesta implementação.</p><div class="notice info">A consulta detalhada do histórico de auditoria será ligada depois de validarmos o nome e as políticas da tabela real no Supabase.</div></section>';
  $('#prefDate').value=prefs.dateLocale||'pt-MZ';
  $('#prefDensity').value=prefs.density||'comfortable';
+ document.body.classList.toggle('compact',$('#prefDensity').value==='compact');
+ $('#prefDensity').addEventListener('change',()=>document.body.classList.toggle('compact',$('#prefDensity').value==='compact'));
  $('#preferencesForm').addEventListener('submit',e=>{
   e.preventDefault();
   localStorage.setItem('mtf_preferences',JSON.stringify({dateLocale:$('#prefDate').value,density:$('#prefDensity').value}));
