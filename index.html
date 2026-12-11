@@ -10,6 +10,7 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,sans-serif}button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}.hidden{display:none!important}
 #login{min-height:100dvh;display:grid;place-items:center;padding:20px}.login-card{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:26px}.brand{font-weight:800;letter-spacing:.08em}.brand span{color:var(--blue)}h1{font-size:1.45rem;margin:8px 0 4px}h2{font-size:1.02rem;margin:0 0 14px}p{color:var(--muted)}label{display:block;color:var(--muted);font-size:.88rem;margin:12px 0 6px}input,textarea,select{width:100%;background:#081124;border:1px solid var(--line);border-radius:9px;padding:12px;min-height:44px;outline:none}textarea{min-height:90px;resize:vertical}input:focus,textarea:focus,select:focus{border-color:var(--blue)}.btn{border:1px solid var(--line);background:var(--panel2);padding:10px 14px;border-radius:9px;min-height:42px}.btn.primary{background:var(--blue);border-color:var(--blue);color:white}.btn.success{background:#12382f;border-color:#1b7458;color:#7de0bb}.btn.danger{background:#351a27;border-color:#71313e;color:#ff9ca6}.btn:disabled{opacity:.45;cursor:not-allowed}.muted{color:var(--muted)}.error{color:#ff9ca6}.success-text{color:#7de0bb}
 #app{min-height:100dvh}.layout{display:grid;grid-template-columns:246px minmax(0,1fr);min-height:100dvh}.sidebar{background:#091124;border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:5px;position:sticky;top:0;height:100dvh}.sidebar .brand{padding:0 12px 24px}.nav-label{font-size:.7rem;letter-spacing:.12em;color:#647596;padding:14px 12px 6px}.nav{display:flex;align-items:center;gap:10px;text-align:left;border:0;background:transparent;color:var(--muted);padding:11px 12px;border-radius:9px;width:100%}.nav.active,.nav:hover{background:#172744;color:var(--text)}.nav .ico{width:20px;text-align:center}.side-bottom{margin-top:auto;border-top:1px solid var(--line);padding-top:14px}.main{padding:28px;min-width:0;max-width:1500px;width:100%;margin:auto}.topbar{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:24px;flex-wrap:wrap}.eyebrow{font-size:.76rem;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}.topbar h1{margin:3px 0 0}.user-chip{border:1px solid var(--line);background:var(--panel);border-radius:30px;padding:8px 12px;color:var(--muted);font-size:.85rem}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}.stat{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:17px;min-width:0}.stat .label{font-size:.82rem;color:var(--muted)}.stat strong{display:block;font-size:1.55rem;margin-top:8px;overflow-wrap:anywhere}.stat .hint{font-size:.76rem;color:var(--muted);margin-top:4px}.grid2{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:18px;margin-bottom:14px;min-width:0}.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}.card-head h2{margin:0}.actions{display:flex;gap:8px;flex-wrap:wrap}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:640px}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle}th{font-size:.76rem;color:var(--muted);font-weight:600;white-space:nowrap}td{font-size:.88rem}.amount{font-variant-numeric:tabular-nums;font-weight:700}.pill{display:inline-flex;border-radius:30px;padding:4px 9px;font-size:.74rem;font-weight:650}.pill.pending{background:#3a2c16;color:#f3c46f}.pill.confirmed{background:#12382f;color:#7de0bb}.pill.cancelled{background:#3a1c28;color:#ff9ca6}.empty{padding:30px 12px;text-align:center;color:var(--muted)}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}.toolbar input,.toolbar select{width:auto;min-width:150px}.notice{border:1px solid #755b2a;background:#302613;color:#f2cb7b;padding:12px 14px;border-radius:10px;margin-bottom:14px;font-size:.86rem}.notice.info{border-color:var(--line);background:#101d34;color:var(--muted)}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.modal-backdrop{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:16px;z-index:10}.modal{width:min(520px,100%);max-height:90dvh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}.modal-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.mobile-nav{display:none}.chart{display:flex;align-items:end;gap:8px;height:150px;padding-top:15px}.bar-col{flex:1;min-width:0;text-align:center;font-size:.7rem;color:var(--muted)}.bar{background:linear-gradient(180deg,#4c91ff,#2457b5);border-radius:6px 6px 0 0;min-height:3px;margin-bottom:7px}.bar-col b{display:block;color:var(--text);font-size:.7rem;overflow-wrap:anywhere}
+body.compact .card{padding:13px}body.compact .stat{padding:11px}body.compact th,body.compact td{padding:8px 7px}
 @media(max-width:900px){.layout{display:block}.sidebar{display:none}.main{padding:calc(18px + env(safe-area-inset-top)) 14px calc(90px + env(safe-area-inset-bottom))}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:13px}.stat strong{font-size:1.2rem}.grid2{grid-template-columns:1fr}.mobile-nav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;z-index:5;background:#0b1428;border-top:1px solid var(--line);padding:7px 3px calc(7px + env(safe-area-inset-bottom))}.mobile-nav .nav{display:flex;flex-direction:column;gap:2px;text-align:center;padding:5px 2px;font-size:.68rem}.mobile-nav .ico{font-size:1.05rem}.topbar{margin-bottom:16px}.user-chip{font-size:.72rem}.form-grid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -41,6 +42,7 @@
    <button class="nav" data-page="history"><span class="ico">▤</span>Histórico</button>
    <div class="nav-label">ADMINISTRAÇÃO</div>
    <button class="nav" data-page="access"><span class="ico">♙</span>Utilizadores e permissões</button>
+   <button class="nav" data-page="settings"><span class="ico">⚙</span>Configurações</button>
    <div class="side-bottom"><button class="nav" id="logoutBtn"><span class="ico">⇥</span>Terminar sessão</button></div>
   </aside>
   <main class="main">
@@ -54,6 +56,7 @@
   <button class="nav" data-page="confirm"><span class="ico">✓</span>Confirmar</button>
   <button class="nav" data-page="cashflow"><span class="ico">↗</span>Fluxo</button>
   <button class="nav" data-page="history"><span class="ico">▤</span>Histórico</button>
+  <button class="nav" data-page="settings"><span class="ico">⚙</span>Config.</button>
  </nav>
 </div>
 <div id="modalRoot"></div>
@@ -86,7 +89,7 @@ async function loadEntries(){
 }
 function setPage(page){
  currentPage=page;document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
- const titles={dashboard:'Dashboard',receive:'Receber entrada',confirm:'Confirmação de entradas',cashflow:'Fluxo de caixa',distribution:'Distribuição',history:'Histórico de entradas',access:'Utilizadores e permissões'};
+ const titles={dashboard:'Dashboard',receive:'Receber entrada',confirm:'Confirmação de entradas',cashflow:'Fluxo de caixa',distribution:'Distribuição',history:'Histórico de entradas',access:'Utilizadores e permissões',settings:'Configurações'};
  $('#pageTitle').textContent=titles[page]||'MULT TRADE Finance';render();
 }
 function stat(label,value,hint=''){return '<div class="stat"><div class="label">'+label+'</div><strong>'+value+'</strong><div class="hint">'+hint+'</div></div>'}
@@ -125,10 +128,42 @@ function render(){
  if(currentPage==='history'){
   c.innerHTML='<section class="card"><div class="card-head"><h2>Histórico de entradas</h2><div class="actions"><button class="btn" id="exportBtn">Exportar CSV</button></div></div><div class="toolbar"><input id="searchEntries" placeholder="Pesquisar descrição ou ID"><select id="statusFilter"><option value="">Todos os estados</option><option value="pending">Pendente</option><option value="confirmed">Confirmada</option><option value="cancelled">Cancelada</option></select></div><div id="historyTable">'+entryRows(entries)+'</div></section>';return;
  }
+ if(currentPage==='settings'){renderSettings();return;}
  if(currentPage==='access'){
   c.innerHTML=isAdmin?'<section class="card"><h2>Utilizadores, funções e permissões</h2><div class="notice info">Consulta protegida pelas políticas de acesso do Supabase. A gestão de utilizadores não altera contas nem permissões nesta versão do frontend.</div><div id="accessTables">A carregar estrutura de acesso…</div></section>':'<div class="notice">Apenas contas administrativas podem consultar esta área.</div>';
   if(isAdmin)loadAccessTables();return;
  }
+}
+function renderSettings(){
+ const prefs=JSON.parse(localStorage.getItem('mtf_preferences')||'{}');
+ const email=esc(user?.email||'—');
+ const created=user?.created_at?date(user.created_at):'—';
+ const provider=esc(user?.app_metadata?.provider||'email');
+ $('#content').innerHTML=
+  '<div class="notice info">Centro de configuração do MULT TRADE Finance. As preferências desta página são locais ao dispositivo; as definições administrativas continuam protegidas pelas permissões e políticas do Supabase.</div>'+
+  '<section class="card"><div class="card-head"><h2>Identidade e operação</h2><span class="pill confirmed">Ativo</span></div>'+
+  '<div class="form-grid"><div><label>Nome da plataforma</label><input value="MULT TRADE Finance" disabled></div><div><label>Organização</label><input value="MULT TRADE" disabled></div><div><label>Moeda base</label><input value="MZN — Metical moçambicano" disabled></div><div><label>Fuso horário</label><input value="Africa/Maputo (UTC+2)" disabled></div></div>'+
+  '<p class="muted">Âmbito: registo, recepção, confirmação e futura distribuição de entradas. Não inclui gestão de despesas ou saídas.</p></section>'+
+  '<section class="card"><div class="card-head"><h2>Preferências da interface</h2><span class="muted">Guardadas neste dispositivo</span></div>'+
+  '<form id="preferencesForm"><div class="form-grid"><div><label for="prefDate">Formato de data</label><select id="prefDate"><option value="pt-MZ">Moçambique — DD/MM/AAAA</option><option value="pt-PT">Portugal — DD/MM/AAAA</option><option value="en-GB">Internacional — DD/MM/AAAA</option></select></div><div><label for="prefDensity">Densidade</label><select id="prefDensity"><option value="comfortable">Confortável</option><option value="compact">Compacta</option></select></div></div><p class="muted">A moeda MZN, o fuso horário e o tema escuro permanecem definidos como padrão operacional.</p><button class="btn primary" type="submit">Guardar preferências</button><span id="preferencesMsg" class="muted" style="margin-left:10px"></span></form></section>'+
+  '<section class="card"><div class="card-head"><h2>Conta e segurança</h2><span class="pill confirmed">Sessão ativa</span></div>'+
+  '<div class="form-grid"><div><label>Conta autenticada</label><input value="'+email+'" disabled></div><div><label>Provedor</label><input value="'+provider+'" disabled></div><div><label>Conta criada em</label><input value="'+esc(created)+'" disabled></div><div><label>Estado</label><input value="Autenticado" disabled></div></div>'+
+  '<div class="actions" style="margin-top:14px"><button class="btn" id="settingsResetPassword">Enviar link de recuperação</button><button class="btn danger" id="settingsLogout">Terminar sessão</button></div><p id="securityMsg" class="muted"></p></section>'+
+  '<section class="card"><div class="card-head"><h2>Funções e permissões</h2></div><div class="notice info">A conta technical_owner mantém o acesso administrativo completo nesta fase. As contas owner e director serão criadas apenas após a entrega. Esta página não altera funções nem permissões.</div><button class="btn" data-goto="access">Consultar utilizadores e permissões</button></section>'+
+  '<section class="card"><div class="card-head"><h2>Auditoria e integridade</h2></div><p class="muted">As confirmações e os cancelamentos devem manter os respetivos responsáveis, datas e motivos no Supabase. Não foi adicionada nenhuma tabela de auditoria presumida nem qualquer escrita administrativa nesta implementação.</p><div class="notice info">A consulta detalhada do histórico de auditoria será ligada depois de validarmos o nome e as políticas da tabela real no Supabase.</div></section>';
+ $('#prefDate').value=prefs.dateLocale||'pt-MZ';
+ $('#prefDensity').value=prefs.density||'comfortable';
+ $('#preferencesForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  localStorage.setItem('mtf_preferences',JSON.stringify({dateLocale:$('#prefDate').value,density:$('#prefDensity').value}));
+  const m=$('#preferencesMsg');m.textContent='Preferências guardadas neste dispositivo.';m.className='success-text';
+ });
+ $('#settingsResetPassword').onclick=async()=>{
+  const m=$('#securityMsg');m.textContent='A enviar…';
+  const {error}=await db.auth.resetPasswordForEmail(user.email,{redirectTo:location.origin});
+  m.textContent=error?error.message:'Se a conta estiver registada, receberás um link de recuperação.';
+ };
+ $('#settingsLogout').onclick=async()=>{await db.auth.signOut();location.reload()};
 }
 async function loadAccessTables(){
  const root=$('#accessTables');const names=['bi_profiles','bi_roles','bi_permissions','bi_role_permissions','bi_user_permissions'];
