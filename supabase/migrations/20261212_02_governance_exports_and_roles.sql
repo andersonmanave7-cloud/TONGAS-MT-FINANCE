@@ -211,7 +211,7 @@ begin
   select role_code into v_actor_role from public.bi_profiles
   where user_id=v_actor and is_active=true;
 
-  if v_actor_role not in ('owner','director','technical_owner') then
+  if v_actor_role is null or v_actor_role not in ('owner','director','technical_owner') then
     raise exception 'Sem autoridade para gerir papéis.';
   end if;
   if v_new_role not in ('owner','director','operator','finance','technical_owner','technical_support') then
@@ -276,7 +276,7 @@ begin
 
   select role_code into v_actor_role from public.bi_profiles
   where user_id=v_actor and is_active=true;
-  if v_actor_role not in ('owner','director','technical_owner') then
+  if v_actor_role is null or v_actor_role not in ('owner','director','technical_owner') then
     raise exception 'Sem autoridade para gerir permissões individuais.';
   end if;
 
