@@ -3,7 +3,7 @@
 ## Conteúdo desta entrega
 
 - `index.html`: frontend atualizado com identidade empresarial, filtros por data, exportações PDF/Excel, gestão de papéis/permissões e fluxo de dupla confirmação.
-- `supabase/migrations/20261212_mult_trade_finance_final.sql`: migração aditiva para confirmação WhatsApp, bloqueio da confirmação financeira prematura, identidade empresarial, auditoria, permissões e RPCs de administração.
+- `supabase/migrations/20261212_01_identity_and_order_double_confirmation.sql`: identidade, auditoria comercial/financeira e RPCs da dupla confirmação.\n- `supabase/migrations/20261212_02_governance_exports_and_roles.sql`: matriz de permissões, bloqueio adicional, exportações e administração de papéis/permissões.
 - `supabase/functions/invite-user/index.ts`: Edge Function para convidar colaboradores através da Auth Admin API sem expor a service-role key no navegador.
 
 ## Ordem de instalação
@@ -78,10 +78,10 @@ Use o `index.html` deste branch de trabalho no Vercel ou faça merge/release dep
 - `orders.payment_status` só é alterado pelo processo financeiro existente.
 - A confirmação WhatsApp regista utilizador e timestamp próprios. A confirmação financeira mantém `confirmed_by` e `confirmed_at` em `finance_entries`.
 - O índice único existente em `finance_entries.source_order_id` continua a impedir entradas duplicadas para o mesmo pedido.
-- A função `finance_process_order_payment` existente exige `finance.entries.create` e `finance.entries.confirm`; por isso, o papel finance recebe ambas nesta migração. Isso também permite criar entradas manuais pela interface atual. Se a regra final for que finance só confirma e nunca cria entradas manuais, será necessário refatorar e rever a função/trigger existentes antes de retirar essa permissão.
+- A RPC `finance_confirm_order_payment` exige `finance.entries.create` e `finance.entries.confirm`; por isso, o papel finance recebe ambas na segunda migração. Isso também permite criar entradas manuais pela interface atual. Se a regra final for que finance só confirma e nunca cria entradas manuais, será necessário refatorar e rever a função/trigger existentes antes de retirar essa permissão.
 - O PDF é produzido através da janela de impressão do navegador (escolher “Guardar como PDF”).
 - O Excel é exportado como `.xls` SpreadsheetML, não como `.xlsx` OOXML.
 - A personalização empresarial está preparada para uma instalação/projeto Supabase por cliente. Uma base de dados multiempresa partilhada exigiria tenant_id e isolamento RLS em todas as tabelas; isso não foi ativado nesta entrega.
 - A criação de convites usa Edge Function e precisa de publicação separada. Não há service-role key no frontend.
-- A migração SQL ainda não foi executada no Supabase nesta entrega. O frontend pode mostrar erros até a migração e a Edge Function serem publicadas.
+- As duas migrações SQL ainda não foram executadas no Supabase nesta entrega. O frontend pode mostrar erros até a migração e a Edge Function serem publicadas.
 - A conta `technical_owner` mantém o acesso administrativo completo enquanto `finance_is_admin()` a reconhecer. As contas owner/director continuam por criar conforme o plano de entrega.
