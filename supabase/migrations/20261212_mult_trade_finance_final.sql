@@ -495,8 +495,8 @@ begin
 
   if not found then raise exception 'Perfil do utilizador não encontrado.'; end if;
 
-  if v_target_role = 'owner' and v_actor_role <> 'owner' then
-    raise exception 'Só o proprietário pode alterar o próprio perfil de proprietário.';
+  if v_target_role = 'owner' then
+    raise exception 'O perfil e os poderes do proprietário não podem ser alterados por este procedimento.';
   end if;
 
   if v_target_role = 'director' and v_actor_role <> 'owner' then
@@ -559,8 +559,8 @@ begin
   for update;
 
   if not found then raise exception 'Perfil do utilizador não encontrado.'; end if;
-  if v_target_role = 'owner' and v_actor_role <> 'owner' then
-    raise exception 'O diretor não pode alterar as permissões do proprietário.';
+  if v_target_role = 'owner' then
+    raise exception 'As permissões do proprietário não podem ser alteradas por este procedimento.';
   end if;
   if v_target_role = 'director' and v_actor_role <> 'owner' then
     raise exception 'Só o proprietário pode alterar as permissões administrativas do diretor.';
