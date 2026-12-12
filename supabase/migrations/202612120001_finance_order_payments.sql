@@ -41,7 +41,7 @@ begin
     raise exception 'Sessão autenticada obrigatória.';
   end if;
 
-  if p_action not in ('confirm', 'reject') then
+  if p_action is null or p_action not in ('confirm', 'reject') then
     raise exception 'Acção inválida.';
   end if;
 
