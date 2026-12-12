@@ -236,6 +236,9 @@ begin
   if v_target_role='owner' then
     raise exception 'O perfil e os poderes do proprietário não podem ser alterados por este procedimento.';
   end if;
+  if v_target_role='technical_owner' and v_actor_role<>'owner' then
+    raise exception 'Só o proprietário pode alterar o papel ou os poderes da conta técnica.';
+  end if;
   if v_target_role='director' and v_actor_role<>'owner' then
     raise exception 'Só o proprietário pode alterar ou retirar os poderes administrativos do diretor.';
   end if;
