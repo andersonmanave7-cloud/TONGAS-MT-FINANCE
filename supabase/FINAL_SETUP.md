@@ -1,27 +1,35 @@
 # MULT TRADE Finance — finalização técnica
 
-## O que foi preparado
+## Ficheiros da entrega
 
-- Identidade empresarial por instalação: nome, URL/caminho do logótipo, atualização e leitura através de `company_settings`.
-- Bucket `company-branding` com limite de 3 MB e tipos PNG/JPEG/WebP.
-- Campos de confirmação WhatsApp em `orders`, separados do estado operacional e do estado de pagamento.
-- Auditoria das ações `whatsapp_confirmed` e `finance_confirmed`.
-- RPC `finance_confirm_order_whatsapp(uuid,text)`: regista apenas a confirmação comercial; não cria entrada financeira.
-- RPC `finance_confirm_order_payment(uuid)`: exige confirmação WhatsApp anterior, cria uma única entrada e confirma-a na mesma transação.
-- Frontend ligado às duas RPCs; a fila financeira apresenta apenas pedidos já confirmados via WhatsApp e ainda pendentes financeiramente.
-- DEMO e dados fictícios não são alterados por esta migração.
+- `index.html`: frontend com identidade empresarial, exportações, filtros de data, gestão de papéis e dupla confirmação.
+- `supabase/migrations/20261212_01_identity_and_order_double_confirmation.sql`: identidade, bucket de logótipo, auditoria e RPCs da dupla confirmação.
+- `supabase/migrations/20261212_02_governance_exports_and_roles.sql`: permissões, exportações, auditoria administrativa e regras de hierarquia.
+- `supabase/functions/invite-user/index.ts`: convite seguro de colaboradores através da Auth Admin API.
 
-## Ficheiros
+## Ordem de aplicação no Supabase
 
-- `index.html`: frontend no branch de trabalho.
-- `supabase/migrations/20261212_01_identity_and_order_double_confirmation.sql`: migração SQL preparada.
+Projeto: `dmpfqpipgxfgunhwcaty`.
 
-## Aplicação controlada
+1. Fazer backup.
+2. No SQL Editor, executar integralmente a migração `20261212_01_identity_and_order_double_confirmation.sql`.
+3. Confirmar sucesso.
+4. Executar integralmente a migração `20261212_02_governance_exports_and_roles.sql`.
+5. Se a primeira migração falhar, não executar a segunda. Guardar a mensagem de erro para revisão.
 
-1. Abrir o projeto Supabase correto: `dmpfqpipgxfgunhwcaty`.
-2. Abrir SQL Editor e executar o conteúdo completo da migração.
-3. Confirmar que não houve erro na execução.
-4. Verificar as estruturas e funções:
+## Publicar a Edge Function
+
+Com Supabase CLI autenticado:
+
+```bash
+supabase functions deploy invite-user --project-ref dmpfqpipgxfgunhwcaty
+```
+
+A função utiliza os secrets do servidor `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY`. Nunca colocar a service-role key no frontend, Vercel ou ficheiro index.html.
+
+## Verificações de estrutura
+
+Depois das migrações, executar:
 
 ```sql
 select id, company_name, logo_url, logo_path, updated_at
@@ -29,59 +37,76 @@ from public.company_settings;
 
 select column_name, data_type
 from information_schema.columns
-where table_schema = 'public'
-  and table_name = 'orders'
+where table_schema='public'
+  and table_name='orders'
   and column_name in ('whatsapp_confirmed_by','whatsapp_confirmed_at','whatsapp_confirmation_note')
 order by column_name;
 
 select routine_name
 from information_schema.routines
-where routine_schema = 'public'
-  and routine_name in ('finance_confirm_order_whatsapp','finance_confirm_order_payment');
+where routine_schema='public'
+  and routine_name in (
+    'finance_confirm_order_whatsapp',
+    'finance_confirm_order_payment',
+    'record_report_export',
+    'admin_assign_user_role',
+    'admin_set_user_permission'
+  )
+order by routine_name;
 
 select action, count(*)
 from public.order_confirmation_audit
 group by action
 order by action;
 
-select id, name, public
+select id, name, public, file_size_limit, allowed_mime_types
 from storage.buckets
-where id = 'company-branding';
+where id='company-branding';
+
+select format, count(*)
+from public.report_export_audit
+group by format
+order by format;
 ```
 
 ## Testes funcionais obrigatórios
 
-Fazer primeiro com a conta `technical_owner`, que deve manter acesso administrativo durante a implementação.
+### Identidade empresarial
+1. Entrar com `technical_owner`.
+2. Abrir Configurações → Identidade da empresa.
+3. Alterar o nome e carregar PNG/JPG/WebP até 3 MB.
+4. Guardar, atualizar a página e confirmar persistência no login, navegação e PDF.
 
-1. Abrir Definições → Identidade da empresa.
-2. Guardar o nome MULT TRADE sem logótipo.
-3. Carregar PNG/JPG/WebP até 3 MB, pré-visualizar e guardar.
-4. Recarregar a aplicação e confirmar que o nome e o logótipo continuam visíveis.
-5. Abrir Vendas e confirmar via WhatsApp um pedido de teste.
-6. Confirmar que o pedido aparece na fila financeira, sem entrar ainda nos totais financeiros confirmados.
-7. Confirmar financeiramente esse pedido em Pagamentos.
-8. Confirmar que aparece uma única `finance_entries` com `source_order_id` do pedido e estado `confirmed`.
-9. Tentar repetir a confirmação financeira: deve ser recusada e não pode criar duplicação.
-10. Verificar as duas ações em `order_confirmation_audit`.
+### Dupla confirmação
+1. Criar um pedido de teste.
+2. Em Vendas, confirmar comercialmente via WhatsApp.
+3. Confirmar que isso não altera `orders.status` nem contabiliza dinheiro.
+4. Em Pagamentos, confirmar financeiramente o pedido.
+5. Verificar uma única `finance_entries` com `source_order_id` e estado `confirmed`.
+6. Tentar repetir a confirmação e confirmar que não há duplicação.
+7. Verificar as duas ações em `order_confirmation_audit`.
 
-## Permissões ainda a atribuir na matriz existente
+### Exportações
+1. Selecionar data inicial e final.
+2. Exportar PDF e escolher “Guardar como PDF” na janela de impressão.
+3. Exportar Excel e confirmar as folhas de resumo, tabelas e dados textuais dos gráficos.
+4. Verificar o registo em `report_export_audit`.
 
-A migração protege as operações com as funções `finance_is_admin()` e `finance_has_permission()`. Não atribui automaticamente permissões aos papéis operacionais, para não alterar a matriz sem aprovação.
+### Administração
+1. Publicar a Edge Function.
+2. Convidar operador/financeiro.
+3. Confirmar o email de convite e perfil criado.
+4. Testar que apenas owner pode atribuir o papel director.
+5. Testar que owner e director gerem papéis e permissões abaixo da sua autoridade.
+6. Confirmar os registos de auditoria.
 
-Códigos usados:
-- `company.identity.view`
-- `company.identity.manage`
-- `orders.whatsapp.confirm`
-- `orders.whatsapp.view`
-- `admin.audit.view`
-- `finance.entries.create`
-- `finance.entries.confirm`
+## Regras e limites
 
-Owner, director e technical_owner conservam o acesso administrativo que já é reconhecido por `finance_is_admin()`. Não criar agora contas owner/director nem limitar technical_owner.
-
-## Limites desta entrega
-
-- A migração ainda precisa de ser executada e validada no Supabase.
-- A atribuição das permissões aos papéis operacionais depende da matriz real de `bi_permissions` e `bi_role_permissions`; não foi inventada.
-- A aplicação precisa de ser aberta no preview Vercel para teste real. A inspeção do código no GitHub não equivale a teste no browser.
-- Cada cliente/empresa deve usar a sua própria instalação Supabase e bucket para manter a identidade e os dados isolados.
+- `orders.status` continua a ser o estado operacional; a confirmação WhatsApp é guardada em campos separados.
+- Só a confirmação financeira altera `payment_status` para paid e cria a entrada confirmada.
+- O índice único em `finance_entries.source_order_id` impede duplicação.
+- O papel finance recebe `finance.entries.create` e `finance.entries.confirm`, porque a RPC de confirmação cria a entrada e confirma-a. Isso também permite criar entradas manuais na interface atual; se isso não for desejado, a função/trigger deve ser refatorada antes de retirar a permissão.
+- PDF é gerado pela janela de impressão do navegador. Excel é `.xls` SpreadsheetML compatível com Excel, não `.xlsx`.
+- A identidade está preparada por instalação Supabase. Para clientes diferentes, usar projetos Supabase separados até existir isolamento multi-tenant completo.
+- `technical_owner` mantém administração completa durante a implementação. As contas owner/director continuam por criar conforme o plano.
+- Nenhuma migração foi executada no Supabase por esta entrega; a Edge Function também precisa de publicação.
