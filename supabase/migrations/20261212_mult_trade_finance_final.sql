@@ -287,10 +287,10 @@ on conflict (id) do nothing;
 alter table public.company_settings enable row level security;
 
 drop policy if exists company_settings_read_authenticated on public.company_settings;
-create policy company_settings_read_authenticated
+create policy company_settings_read_public_brand
 on public.company_settings
 for select
-to authenticated
+to anon, authenticated
 using (true);
 
 drop policy if exists company_settings_insert_manager on public.company_settings;
@@ -308,7 +308,8 @@ to authenticated
 using (public.finance_has_permission('company.identity.manage'))
 with check (public.finance_has_permission('company.identity.manage'));
 
-grant select, insert, update on public.company_settings to authenticated;
+grant select on public.company_settings to anon, authenticated;
+grant insert, update on public.company_settings to authenticated;
 revoke delete on public.company_settings from authenticated;
 
 -- 8. Bucket público apenas para a imagem de marca (não guardar documentos ou dados financeiros neste bucket).
