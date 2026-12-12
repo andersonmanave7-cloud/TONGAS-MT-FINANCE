@@ -1,3 +1,8 @@
+-- ATENÇÃO: MIGRAÇÃO OBSOLETA — NÃO EXECUTAR.
+-- Esta versão foi substituída por supabase/migrations/20261212_mult_trade_finance_final.sql.
+-- As duas versões definem funções com tipos de retorno incompatíveis; executar ambas causa conflito.
+-- Mantida apenas como histórico de desenvolvimento. Aplique somente a migração final indicada acima.
+
 -- MULT TRADE Finance — finalização da identidade empresarial e dupla confirmação
 -- Aplicar apenas depois de rever o esquema atual. Idempotente para reexecução controlada.
 -- Não altera orders.status, não introduz despesas/saídas e não modifica dados DEMO.
