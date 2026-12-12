@@ -609,6 +609,7 @@ function mtfExportPdf(meta){try{let data=mtfReportData(),conclusions=mtfReportCo
 
 function yo({email:e}){
  let [page,setPage]=(0,l.useState)("Dashboard"),[menuOpen,setMenuOpen]=(0,l.useState)(!1),[startDate,setStartDate]=(0,l.useState)(()=>mtfDateOffset(30)),[endDate,setEndDate]=(0,l.useState)(()=>mtfToday()),[companyName,setCompanyName]=(0,l.useState)(()=>{try{return JSON.parse(localStorage.getItem("mtf.company.identity.v1")||"{}").name||"MULT TRADE"}catch{return "MULT TRADE"}}),[companyLogo,setCompanyLogo]=(0,l.useState)(()=>{try{return JSON.parse(localStorage.getItem("mtf.company.identity.v1")||"{}").logo||""}catch{return ""}});
+ (0,l.useEffect)(()=>{let active=true;async function loadIdentity(){if(!Qa)return;try{let{data,error}=await Qa.from("company_settings").select("company_name,logo_url").eq("id",true).maybeSingle();if(!active||error||!data)return;let name=data.company_name||"MULT TRADE",logo=data.logo_url||"";setCompanyName(name);setCompanyLogo(logo);try{localStorage.setItem("mtf.company.identity.v1",JSON.stringify({name,logo}))}catch{}}catch{}}loadIdentity();return()=>{active=false}},[]);
  function applyIdentity(name,logo){let identity={name:name||"MULT TRADE",logo:logo||""};setCompanyName(identity.name);setCompanyLogo(identity.logo);document.title=identity.name+" | Finance";try{localStorage.setItem("mtf.company.identity.v1",JSON.stringify(identity))}catch{}}
  let changePage=name=>{setPage(name);setMenuOpen(!1);window.scrollTo(0,0)},showPeriod=![ "Utilizadores e permissões","Configurações"].includes(page);
  return (0,I.jsxs)("div",{className:"shell",children:[
@@ -675,78 +676,79 @@ function FinanceEntries({page:e,startDate:s,endDate:c}){
  ]})
 }
 function wo({page:e,startDate:s,endDate:c}){if(["Dashboard","Entradas de caixa","Pagamentos","Fluxo de caixa"].includes(e))return(0,I.jsx)(FinanceEntries,{page:e,startDate:s,endDate:c});let{data:n,error:r,retry:i}=bo(async()=>{let[n,r,i,a]=await Promise.all([no({startDate:s,endDate:c}),ro(),io(),ao("categories")]);return{orders:n,items:r,products:i,categories:a}});function To(e,t=[]){let n=e=>{let t=String(e??``);return`=+-@\\t\\r`.includes(t[0])&&(t=`'`+t),`"${t.replace(/"/g,`""`)}"`},r=[`Número do pedido`,`Data`,`Cliente`,`Telefone`,`Produtos, quantidades e subtotais`,`Estado do pedido`,`Total do pedido (MT)`],i=[r.join(`;`),...e.map(e=>[e.order_number,ho(e.created_at),e.customer_name,e.customer_phone,t.filter(t=>t.order_id===e.id).map(t=>`${t.product_name} x ${t.quantity} (${Number(t.subtotal)||0} MT)`).join(` | `),lo(e.status),Number(e.total)||0].map(n).join(`;`))].join(`\\r\\n`),a=document.createElement(`a`);a.href=URL.createObjectURL(new Blob([`\\uFEFF`+i],{type:`text/csv`})),a.download=`vendas-por-pedido.csv`,a.click(),URL.revokeObjectURL(a.href)}function Xo(e,t){let r=e=>String(e??``).replace(/&/g,`&amp;`).replace(/</g,`&lt;`).replace(/>/g,`&gt;`).replace(/"/g,`&quot;`),n=(e,t)=>`<Cell><Data ss:Type="${t}">${r(e)}</Data></Cell>`,i=`<Worksheet ss:Name="Vendas por pedido"><Table><Row>${[`Número do pedido`,`Data`,`Cliente`,`Telefone`,`Produtos, quantidades e subtotais`,`Estado do pedido`,`Total do pedido (MT)`].map(e=>n(e,`String`)).join(``)}</Row>${e.map(e=>{let i=t.filter(t=>t.order_id===e.id).map(t=>`${t.product_name} x ${t.quantity} (${Number(t.subtotal)||0} MT)`).join(` | `);return`<Row>${[n(e.order_number,`String`),n(ho(e.created_at),`String`),n(e.customer_name||`—`,`String`),n(e.customer_phone||`—`,`String`),n(i||`Sem itens associados`,`String`),n(lo(e.status),`String`),n(Number(e.total)||0,`Number`)].join(``)}</Row>`}).join(``)}</Table></Worksheet>`,a=`<Worksheet ss:Name="Produtos vendidos"><Table><Row>${[`Produto`,`Quantidade`,`Pedidos com produto`,`Valor dos itens (MT)`].map(e=>n(e,`String`)).join(``)}</Row>${uo(t??[],e=>e.product_id??e.product_name).map(([e,t])=>{let r=t.reduce((e,t)=>e+Number(t.quantity||0),0),i=t.reduce((e,t)=>e+Number(t.subtotal||0),0);return`<Row>${[n(t[0].product_name,`String`),n(r,`Number`),n(new Set(t.map(e=>e.order_id)).size,`Number`),n(i,`Number`)].join(``)}</Row>`}).join(``)}</Table></Worksheet>`,o=`<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">${i}${a}</Workbook>`,s=new Blob([`\\uFEFF`,o],{type:`application/vnd.ms-excel;charset=utf-8`}),c=document.createElement(`a`),l=URL.createObjectURL(s);c.href=l,c.download=`vendas-tongas.xls`,c.click(),setTimeout(()=>URL.revokeObjectURL(l),1e3)}function Eo(){let e=[`bi_profiles`,`bi_roles`,`bi_permissions`,`bi_role_permissions`,`bi_user_permissions`,`bi_permission_audit`],{data:t,error:n,retry:r}=bo(()=>Promise.all(e.map(ao)));return t?(0,I.jsx)(I.Fragment,{children:t.map((t,n)=>{let r=Object.keys(t[0]??{});return(0,I.jsx)(Co,{title:e[n],head:r,rows:t.map(e=>r.map(t=>String(e[t]??`—`)))},e[n])})}):(0,I.jsx)(xo,{error:n,retry:r})}function Do({email:e,companyName:n,companyLogo:r,onIdentityChange:i}){
- let [currency,setCurrency]=(0,l.useState)(()=>{try{return localStorage.getItem(`mtf.currency`)||`MZN`}catch{return `MZN`}}),
- [timezone,setTimezone]=(0,l.useState)(()=>{try{return localStorage.getItem(`mtf.timezone`)||`Africa/Maputo`}catch{return `Africa/Maputo`}}),
- [dateStyle,setDateStyle]=(0,l.useState)(()=>{try{return localStorage.getItem(`mtf.dateStyle`)||`pt-MZ`}catch{return `pt-MZ`}}),
- [draftName,setDraftName]=(0,l.useState)(n||`MULT TRADE`),
- [draftLogo,setDraftLogo]=(0,l.useState)(r||``),
- [notice,setNotice]=(0,l.useState)(``);
- (0,l.useEffect)(()=>{setDraftName(n||`MULT TRADE`);setDraftLogo(r||``)},[n,r]);
- function savePreferences(){try{localStorage.setItem(`mtf.currency`,currency);localStorage.setItem(`mtf.timezone`,timezone);localStorage.setItem(`mtf.dateStyle`,dateStyle);setNotice(`Preferências guardadas neste dispositivo.`)}catch{setNotice(`Não foi possível guardar as preferências neste dispositivo.`)}}
- function chooseLogo(ev){let file=ev.target.files&&ev.target.files[0];if(!file)return;if(![`image/png`,`image/jpeg`,`image/webp`].includes(file.type)){setNotice(`Escolha uma imagem PNG, JPG ou WebP.`);ev.target.value=``;return}if(file.size>3*1024*1024){setNotice(`O logótipo deve ter no máximo 3 MB.`);ev.target.value=``;return}let reader=new FileReader();reader.onload=()=>{setDraftLogo(String(reader.result||``));setNotice(`Pré-visualização do logótipo carregada. Ainda falta guardar a identidade na configuração central.`)};reader.onerror=()=>setNotice(`Não foi possível ler esta imagem.`);reader.readAsDataURL(file)}
- function applyPreview(){let name=draftName.trim();if(!name){setNotice(`Introduza o nome da empresa.`);return}i(name,draftLogo);setNotice(`Identidade aplicada nesta sessão. A gravação permanente para todos os utilizadores será ligada ao Supabase na etapa de backend.`)}
- function clearLogo(){setDraftLogo(``);setNotice(`Logótipo removido da pré-visualização. A alteração só será aplicada quando confirmar.`)}
+ let [currency,setCurrency]=(0,l.useState)(()=>{try{return localStorage.getItem("mtf.currency")||"MZN"}catch{return "MZN"}}),
+ [timezone,setTimezone]=(0,l.useState)(()=>{try{return localStorage.getItem("mtf.timezone")||"Africa/Maputo"}catch{return "Africa/Maputo"}}),
+ [dateStyle,setDateStyle]=(0,l.useState)(()=>{try{return localStorage.getItem("mtf.dateStyle")||"pt-MZ"}catch{return "pt-MZ"}}),
+ [draftName,setDraftName]=(0,l.useState)(n||"MULT TRADE"),
+ [draftLogo,setDraftLogo]=(0,l.useState)(r||""),
+ [notice,setNotice]=(0,l.useState)(""),
+ [saving,setSaving]=(0,l.useState)(false);
+ (0,l.useEffect)(()=>{setDraftName(n||"MULT TRADE");setDraftLogo(r||"")},[n,r]);
+ function savePreferences(){try{localStorage.setItem("mtf.currency",currency);localStorage.setItem("mtf.timezone",timezone);localStorage.setItem("mtf.dateStyle",dateStyle);setNotice("Preferências guardadas neste dispositivo.")}catch{setNotice("Não foi possível guardar as preferências neste dispositivo.")}}
+ function chooseLogo(ev){let file=ev.target.files&&ev.target.files[0];if(!file)return;if(!["image/png","image/jpeg","image/webp"].includes(file.type)){setNotice("Escolha uma imagem PNG, JPG ou WebP.");ev.target.value="";return}if(file.size>3*1024*1024){setNotice("O logótipo deve ter no máximo 3 MB.");ev.target.value="";return}let reader=new FileReader();reader.onload=()=>{setDraftLogo(String(reader.result||""));setNotice("Pré-visualização carregada. Clique em Guardar identidade para publicar a alteração.")};reader.onerror=()=>setNotice("Não foi possível ler esta imagem.");reader.readAsDataURL(file)}
+ async function applyPreview(){let name=draftName.trim();if(!name){setNotice("Introduza o nome da empresa.");return}if(!Qa){setNotice("Ligação ao Supabase indisponível.");return}setSaving(true);setNotice("");try{let{data:authData,error:authError}=await Qa.auth.getUser();let user=authData&&authData.user;if(authError||!user)throw Error("É necessário iniciar sessão.");let logoUrl=draftLogo||null,logoPath=null;if(draftLogo&&draftLogo.startsWith("data:image/")){let blob=await(await fetch(draftLogo)).blob(),ext=blob.type==="image/png"?"png":blob.type==="image/webp"?"webp":"jpg";logoPath="company/logo-"+Date.now()+"."+ext;let{error:uploadError}=await Qa.storage.from("company-branding").upload(logoPath,blob,{upsert:true,contentType:blob.type});if(uploadError)throw uploadError;logoUrl=Qa.storage.from("company-branding").getPublicUrl(logoPath).data.publicUrl}let{error}=await Qa.from("company_settings").upsert({id:true,company_name:name,logo_url:logoUrl,logo_path:logoPath,updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:"id"});if(error)throw error;i(name,logoUrl||"");setDraftLogo(logoUrl||"");setNotice("Identidade guardada e publicada para os utilizadores desta instalação.")}catch(err){setNotice("Não foi possível guardar a identidade: "+(err.message||"verifique a permissão company.identity.manage e aplique a migração SQL."))}finally{setSaving(false)}}
+ function clearLogo(){setDraftLogo("");setNotice("Logótipo removido da pré-visualização. Guarde a identidade para publicar a remoção.")}
  return (0,I.jsxs)(I.Fragment,{children:[
-  (0,I.jsxs)(`section`,{className:`card identity-card`,children:[
-   (0,I.jsx)(`h2`,{children:`Identidade da empresa`}),
-   (0,I.jsx)(`p`,{className:`finance-note`,children:`Personalize o nome e o logótipo que identificam esta instalação do sistema. A identidade inicial é MULT TRADE.`}),
-   (0,I.jsxs)(`div`,{className:`identity-grid`,children:[
-    (0,I.jsxs)(`div`,{className:`identity-fields`,children:[
-     (0,I.jsxs)(`label`,{children:[`Nome da empresa`,(0,I.jsx)(`input`,{type:`text`,maxLength:100,value:draftName,onChange:ev=>setDraftName(ev.target.value),placeholder:`Ex.: MULT TRADE`})]}),
-     (0,I.jsxs)(`label`,{children:[`Logótipo da empresa`,(0,I.jsx)(`input`,{type:`file`,accept:`image/png,image/jpeg,image/webp`,onChange:chooseLogo})]}),
-     (0,I.jsx)(`p`,{className:`finance-note`,children:`Formatos aceites: PNG, JPG e WebP. Tamanho máximo: 3 MB. A imagem será ajustada automaticamente sem distorcer as proporções.`}),
-     (0,I.jsxs)(`div`,{className:`identity-actions`,children:[
-      (0,I.jsx)(`button`,{className:`primary`,type:`button`,onClick:applyPreview,children:`Aplicar pré-visualização`}),
-      (0,I.jsx)(`button`,{type:`button`,onClick:clearLogo,disabled:!draftLogo,children:`Remover logótipo`})
-     ]}
+  (0,I.jsxs)("section",{className:"card identity-card",children:[
+   (0,I.jsx)("h2",{children:"Identidade da empresa"}),
+   (0,I.jsx)("p",{className:"finance-note",children:"Personalize o nome e o logótipo desta instalação. A identidade inicial é MULT TRADE e será partilhada pelos utilizadores após a migração do Supabase."}),
+   (0,I.jsxs)("div",{className:"identity-grid",children:[
+    (0,I.jsxs)("div",{className:"identity-fields",children:[
+     (0,I.jsxs)("label",{children:["Nome da empresa",(0,I.jsx)("input",{type:"text",maxLength:100,value:draftName,onChange:ev=>setDraftName(ev.target.value),placeholder:"Ex.: MULT TRADE"})]}),
+     (0,I.jsxs)("label",{children:["Logótipo da empresa",(0,I.jsx)("input",{type:"file",accept:"image/png,image/jpeg,image/webp",onChange:chooseLogo})]}),
+     (0,I.jsx)("p",{className:"finance-note",children:"Formatos aceites: PNG, JPG e WebP. Tamanho máximo: 3 MB. O enquadramento mantém as proporções da imagem."}),
+     (0,I.jsxs)("div",{className:"identity-actions",children:[
+      (0,I.jsx)("button",{className:"primary",type:"button",disabled:saving,onClick:applyPreview,children:saving?"A guardar…":"Guardar identidade"}),
+      (0,I.jsx)("button",{type:"button",onClick:clearLogo,disabled:!draftLogo||saving,children:"Remover logótipo"})
+     ]})
     ]}),
-    (0,I.jsxs)(`div`,{className:`identity-preview`,children:[
-     (0,I.jsx)(`small`,{children:`Pré-visualização`}),
-     (0,I.jsxs)(`div`,{className:`identity-preview-brand`,children:[
-      draftLogo?(0,I.jsx)(`img`,{src:draftLogo,alt:`Pré-visualização do logótipo`,className:`identity-preview-logo`}):(0,I.jsx)(`span`,{className:`identity-preview-mark`,children:`MT`}),
-      (0,I.jsxs)(`span`,{className:`identity-preview-copy`,children:[draftName||`Nome da empresa`,(0,I.jsx)(`small`,{children:`Finance`})]})
+    (0,I.jsxs)("div",{className:"identity-preview",children:[
+     (0,I.jsx)("small",{children:"Pré-visualização"}),
+     (0,I.jsxs)("div",{className:"identity-preview-brand",children:[
+      draftLogo?(0,I.jsx)("img",{src:draftLogo,alt:"Pré-visualização do logótipo",className:"identity-preview-logo"}):(0,I.jsx)("span",{className:"identity-preview-mark",children:"MT"}),
+      (0,I.jsxs)("span",{className:"identity-preview-copy",children:[draftName||"Nome da empresa",(0,I.jsx)("small",{children:"Finance"})]})
      ]}),
-     (0,I.jsx)(`p`,{className:`finance-note`,children:`O nome e o logótipo serão apresentados na navegação da aplicação após aplicar a pré-visualização.`})
+     (0,I.jsx)("p",{className:"finance-note",children:"A pré-visualização mostra como a marca aparece na navegação. Depois de guardar, também será usada nos relatórios exportados."})
     ]})
    ]}),
-   notice?(0,I.jsx)(`p`,{role:`status`,className:`identity-notice`,children:notice}):null,
-   (0,I.jsx)(`p`,{className:`identity-warning`,children:`Pré-preparação do frontend: a pré-visualização funciona nesta sessão. A gravação permanente e partilhada entre utilizadores será ativada depois de criar a configuração empresarial e as regras de acesso no Supabase. Permissões previstas: company.identity.view e company.identity.manage.`})
+   notice?(0,I.jsx)("p",{role:"status",className:"identity-notice",children:notice}):null,
+   (0,I.jsx)("p",{className:"identity-warning",children:"Cada instalação empresarial usa a sua própria configuração Supabase e o seu próprio bucket de logótipos. Isso mantém os dados e a marca de cada cliente isolados. A migração SQL cria a tabela company_settings e o bucket company-branding."})
   ]}),
-  (0,I.jsxs)(`section`,{className:`card`,children:[
-   (0,I.jsx)(`h2`,{children:`Preferências do sistema`}),
-   (0,I.jsx)(`p`,{className:`finance-note`,children:`Estas preferências controlam a apresentação neste dispositivo. Não alteram registos financeiros nem a configuração global da empresa.`}),
-   (0,I.jsxs)(`div`,{className:`finance-entry-form`,children:[
-    (0,I.jsxs)(`label`,{children:[`Moeda de apresentação`,(0,I.jsxs)(`select`,{value:currency,onChange:e=>setCurrency(e.target.value),children:[
-     (0,I.jsx)(`option`,{value:`MZN`,children:`MZN — Metical moçambicano`}),
-     (0,I.jsx)(`option`,{value:`ZAR`,children:`ZAR — Rand sul-africano`}),
-     (0,I.jsx)(`option`,{value:`USD`,children:`USD — Dólar americano`})
+  (0,I.jsxs)("section",{className:"card",children:[
+   (0,I.jsx)("h2",{children:"Preferências do sistema"}),
+   (0,I.jsx)("p",{className:"finance-note",children:"Estas preferências controlam a apresentação neste dispositivo. Não alteram registos financeiros nem a configuração global da empresa."}),
+   (0,I.jsxs)("div",{className:"finance-entry-form",children:[
+    (0,I.jsxs)("label",{children:["Moeda de apresentação",(0,I.jsxs)("select",{value:currency,onChange:e=>setCurrency(e.target.value),children:[
+     (0,I.jsx)("option",{value:"MZN",children:"MZN — Metical moçambicano"}),
+     (0,I.jsx)("option",{value:"ZAR",children:"ZAR — Rand sul-africano"}),
+     (0,I.jsx)("option",{value:"USD",children:"USD — Dólar americano"})
     ]})]}),
-    (0,I.jsxs)(`label`,{children:[`Fuso horário`,(0,I.jsxs)(`select`,{value:timezone,onChange:e=>setTimezone(e.target.value),children:[
-     (0,I.jsx)(`option`,{value:`Africa/Maputo`,children:`Africa/Maputo`}),
-     (0,I.jsx)(`option`,{value:`Africa/Johannesburg`,children:`Africa/Johannesburg`}),
-     (0,I.jsx)(`option`,{value:`UTC`,children:`UTC`})
+    (0,I.jsxs)("label",{children:["Fuso horário",(0,I.jsxs)("select",{value:timezone,onChange:e=>setTimezone(e.target.value),children:[
+     (0,I.jsx)("option",{value:"Africa/Maputo",children:"Africa/Maputo"}),
+     (0,I.jsx)("option",{value:"Africa/Johannesburg",children:"Africa/Johannesburg"}),
+     (0,I.jsx)("option",{value:"UTC",children:"UTC"})
     ]})]}),
-    (0,I.jsxs)(`label`,{children:[`Formato regional`,(0,I.jsxs)(`select`,{value:dateStyle,onChange:e=>setDateStyle(e.target.value),children:[
-     (0,I.jsx)(`option`,{value:`pt-MZ`,children:`Português (Moçambique)`}),
-     (0,I.jsx)(`option`,{value:`pt-PT`,children:`Português (Portugal)`}),
-     (0,I.jsx)(`option`,{value:`en-GB`,children:`English (UK)`})
+    (0,I.jsxs)("label",{children:["Formato regional",(0,I.jsxs)("select",{value:dateStyle,onChange:e=>setDateStyle(e.target.value),children:[
+     (0,I.jsx)("option",{value:"pt-MZ",children:"Português (Moçambique)"}),
+     (0,I.jsx)("option",{value:"pt-PT",children:"Português (Portugal)"}),
+     (0,I.jsx)("option",{value:"en-GB",children:"English (UK)"})
     ]})]})
    ]}),
-   (0,I.jsx)(`button`,{className:`primary`,type:`button`,onClick:savePreferences,children:`Guardar preferências`})
+   (0,I.jsx)("button",{className:"primary",type:"button",onClick:savePreferences,children:"Guardar preferências"})
   ]}),
-  (0,I.jsxs)(`section`,{className:`card`,children:[
-   (0,I.jsx)(`h2`,{children:`Conta e sessão`}),
-   (0,I.jsx)(`p`,{children:e||`Sessão técnica`}),
-   (0,I.jsx)(`p`,{children:`Autenticação e dados financeiros geridos pelo Supabase.`}),
-   (0,I.jsx)(`p`,{children:`A sessão atual mantém as permissões atribuídas no backend. Esta página não concede nem altera funções ou permissões.`}),
-   Qa?(0,I.jsx)(`button`,{className:`primary`,onClick:()=>Qa.auth.signOut(),children:`Terminar sessão`}):null
+  (0,I.jsxs)("section",{className:"card",children:[
+   (0,I.jsx)("h2",{children:"Conta e sessão"}),
+   (0,I.jsx)("p",{children:e||"Sessão técnica"}),
+   (0,I.jsx)("p",{children:"Autenticação e dados financeiros geridos pelo Supabase."}),
+   (0,I.jsx)("p",{children:"A sessão atual mantém as permissões atribuídas no backend. Esta página não concede nem altera funções ou permissões."}),
+   Qa?(0,I.jsx)("button",{className:"primary",onClick:()=>Qa.auth.signOut(),children:"Terminar sessão"}):null
   ]}),
-  (0,I.jsxs)(`section`,{className:`card`,children:[
-   (0,I.jsx)(`h2`,{children:`Parâmetros financeiros`}),
-   (0,I.jsxs)(`p`,{children:[`Moeda base do projeto: `,(0,I.jsx)(`strong`,{children:`MZN`})]}),
-   (0,I.jsxs)(`p`,{children:[`Fuso horário operacional: `,(0,I.jsx)(`strong`,{children:`Africa/Maputo`})]}),
-   (0,I.jsxs)(`p`,{children:[`Estados que representam entradas confirmadas: `,$a.join(`, `)||`Por definir`]}),
-   (0,I.jsx)(`p`,{className:`finance-note`,children:`Os parâmetros globais, a gestão de utilizadores e a atribuição de permissões permanecem protegidos pelo Supabase. Nenhuma alteração de estrutura ou RLS é feita por este ecrã.`})
+  (0,I.jsxs)("section",{className:"card",children:[
+   (0,I.jsx)("h2",{children:"Parâmetros financeiros"}),
+   (0,I.jsxs)("p",{children:["Moeda base do projeto: ",(0,I.jsx)("strong",{children:"MZN"})]}),
+   (0,I.jsxs)("p",{children:["Fuso horário operacional: ",(0,I.jsx)("strong",{children:"Africa/Maputo"})]}),
+   (0,I.jsxs)("p",{children:["Estados que representam entradas confirmadas: ",$a.join(", ")||"Por definir"]}),
+   (0,I.jsx)("p",{className:"finance-note",children:"Os parâmetros globais, a gestão de utilizadores e a atribuição de permissões permanecem protegidos pelo Supabase. Nenhuma alteração de estrutura ou RLS é feita por este ecrã."})
   ]})
  ]})
 }
