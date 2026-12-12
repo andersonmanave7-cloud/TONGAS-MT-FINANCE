@@ -69,7 +69,7 @@ const $=s=>document.querySelector(s);
 const money=n=>new Intl.NumberFormat('pt-MZ',{style:'currency',currency:'MZN',maximumFractionDigits:2}).format(Number(n||0));
 const date=v=>v?new Date(v).toLocaleString('pt-MZ',{timeZone:'Africa/Maputo'}):'—';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let session=null,user=null,entries=[],permissions={},isAdmin=false,currentPage='dashboard';
+let session=null,user=null,entries=[],permissions={},isAdmin=false,currentPage='dashboard',financeChannel=null;
 const labels={pending:'Pendente de confirmação',confirmed:'Confirmada',cancelled:'Cancelada'};
 function msg(el,text,kind=''){el.textContent=text;el.className=kind}
 async function checkPermission(code){
@@ -209,8 +209,17 @@ document.addEventListener('submit',async e=>{
  if(e.target.id==='entryForm'){e.preventDefault();const m=$('#entryMsg');try{await createEntry(e.target);msg(m,'Entrada registada.','success-text')}catch(err){msg(m,err.message,'error')}}
 });
 document.addEventListener('input',e=>{if(e.target.id==='searchEntries'||e.target.id==='statusFilter'){const q=($('#searchEntries')?.value||'').toLowerCase(),st=$('#statusFilter')?.value||'';const filtered=entries.filter(x=>(!st||x.status===st)&&(!q||x.description.toLowerCase().includes(q)||x.id.toLowerCase().includes(q)));$('#historyTable').innerHTML=entryRows(filtered)}});
+async function subscribeFinanceEntries(){
+ if(financeChannel){await db.removeChannel(financeChannel);financeChannel=null}
+ financeChannel=db.channel('finance-entries-live')
+  .on('postgres_changes',{event:'*',schema:'public',table:'finance_entries'},async payload=>{
+   if(!session)return;
+   await refresh();
+  })
+  .subscribe((status)=>{if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('Supabase Realtime finance_entries:',status)});
+}
 async function showApp(s){
- session=s;user=s.user;$('#login').classList.add('hidden');$('#app').classList.remove('hidden');$('#userChip').textContent=user.email||'Sessão ativa';await refresh();setPage('dashboard');
+ session=s;user=s.user;$('#login').classList.add('hidden');$('#app').classList.remove('hidden');$('#userChip').textContent=user.email||'Sessão ativa';await refresh();await subscribeFinanceEntries();setPage('dashboard');
 }
 $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('#loginBtn');b.disabled=true;msg($('#loginMsg'),'A autenticar…');const {data,error}=await db.auth.signInWithPassword({email:$('#email').value,password:$('#password').value});b.disabled=false;if(error){msg($('#loginMsg'),error.message,'error');return}await showApp(data.session)});
 $('#magicBtn').onclick=async()=>{const email=$('#email').value.trim();if(!email)return msg($('#loginMsg'),'Introduz o email primeiro.','error');const {error}=await db.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin,shouldCreateUser:false}});msg($('#loginMsg'),error?error.message:'Se a conta existir, receberás um link de acesso.')};
