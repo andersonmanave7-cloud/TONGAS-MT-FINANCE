@@ -123,6 +123,14 @@ where not exists (
     and x.permission_code = d.permission_code
 );
 
+-- A equipa administrativa precisa de ler os perfis para gerir colaboradores.
+drop policy if exists bi_profiles_admin_read on public.bi_profiles;
+create policy bi_profiles_admin_read
+on public.bi_profiles
+for select
+to authenticated
+using (public.finance_is_admin());
+
 -- 3. Função controlada para registar a confirmação comercial.
 create or replace function public.finance_confirm_order_whatsapp(
   p_order_id uuid,
