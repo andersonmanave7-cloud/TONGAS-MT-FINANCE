@@ -1,5 +1,6 @@
 -- MULT TRADE Finance — auditoria das confirmações WhatsApp e financeiras
--- Aplicar DEPOIS de supabase/migrations/20261212_mult_trade_finance_final.sql.
+-- Aplicar DEPOIS das migrações 20261212_01_identity_and_order_double_confirmation.sql
+-- e 20261212_02_governance_exports_and_roles.sql.
 -- A migração principal cria as colunas e as funções; esta migração acrescenta
 -- um registo de auditoria automático sem substituir finance_entries_guard().
 
