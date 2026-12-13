@@ -343,16 +343,123 @@ function MTFReports() {
     mtfNote("O relatório \"Todas\" soma pendentes e canceladas ao total apenas para contagem; só as confirmadas representam dinheiro recebido."));
 }
 function MTFDistribution() {
-  const { data, error, retry } = bo(mtfAll);
-  if (!data) return mtfH(xo, { error, retry });
-  const T = mtfTots(data.rows), conf = data.rows.filter((r) => r.status === "confirmed");
+  const [data, setData] = l.useState(null);
+  const [loading, setLoading] = l.useState(true);
+  const [busy, setBusy] = l.useState(false);
+  const [amount, setAmount] = l.useState("");
+  const [description, setDescription] = l.useState("");
+  const [notice, setNotice] = l.useState("");
+  const [error, setError] = l.useState("");
+  const [reload, setReload] = l.useState(0);
+  const [cancelId, setCancelId] = l.useState("");
+  const [cancelReason, setCancelReason] = l.useState("");
+
+  l.useEffect(() => {
+    let active = true;
+    async function load() {
+      setLoading(true);
+      setError("");
+      try {
+        if (!Qa) throw Error("Ligação ao Supabase não configurada.");
+        const { data: result, error: rpcError } = await Qa.rpc("finance_get_distributions");
+        if (rpcError) throw rpcError;
+        if (!result || result.success !== true) throw Error("Não foi possível carregar o saldo e o histórico de distribuições.");
+        if (active) setData(result);
+      } catch (err) {
+        if (active) { setData(null); setError(err.message || "Erro ao consultar distribuições."); }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    load();
+    return () => { active = false; };
+  }, [reload]);
+
+  async function createDistribution(ev) {
+    ev.preventDefault();
+    const value = Number(String(amount).replace(",", "."));
+    if (!Number.isFinite(value) || value <= 0) { setNotice("Introduza um valor válido e superior a zero."); return; }
+    if (!description.trim()) { setNotice("A descrição da distribuição é obrigatória."); return; }
+    setBusy(true); setNotice("");
+    try {
+      const { data: result, error: rpcError } = await Qa.rpc("finance_create_distribution", {
+        p_amount: value,
+        p_description: description.trim()
+      });
+      if (rpcError) throw rpcError;
+      if (!result || result.success !== true) throw Error("A distribuição não foi confirmada pelo servidor.");
+      setAmount(""); setDescription("");
+      setNotice("Distribuição registada com sucesso.");
+      setReload(x => x + 1);
+    } catch (err) {
+      setNotice("Não foi possível registar a distribuição: " + (err.message || "erro desconhecido"));
+    } finally { setBusy(false); }
+  }
+
+  async function cancelDistribution(id) {
+    if (!cancelReason.trim()) { setNotice("Indique o motivo do cancelamento."); return; }
+    setBusy(true); setNotice("");
+    try {
+      const { data: result, error: rpcError } = await Qa.rpc("finance_cancel_distribution", {
+        p_distribution_id: id,
+        p_reason: cancelReason.trim()
+      });
+      if (rpcError) throw rpcError;
+      if (!result || result.success !== true) throw Error("O cancelamento não foi confirmado pelo servidor.");
+      setCancelId(""); setCancelReason("");
+      setNotice("Distribuição cancelada. O saldo disponível foi actualizado.");
+      setReload(x => x + 1);
+    } catch (err) {
+      setNotice("Não foi possível cancelar a distribuição: " + (err.message || "erro desconhecido"));
+    } finally { setBusy(false); }
+  }
+
+  const history = data && Array.isArray(data.history) ? data.history : [];
+  const activeHistory = history.filter(x => x.status === "active");
+  const cancelledHistory = history.filter(x => x.status === "cancelled");
+  const money = value => mtfMZ(Number(value) || 0);
+  const date = value => value ? MTFDT(value) : "—";
+
   return mtfH(I.Fragment, null,
-    mtfH("section", { className: "card warn", role: "status" }, mtfH("h2", null, "Distribuição financeira — bloqueada por dependência de backend"),
-      mtfH("p", null, "Distribuir entradas exige, no Supabase, uma tabela de distribuições e uma operação transaccional (RPC) que valide o montante disponível, impeça distribuições duplicadas e registe destinatário, responsável e data. Não foi possível verificar a existência dessas estruturas e esta versão não simula a operação."),
-      mtfH("p", null, "A proposta está em SUPABASE_MIGRATIONS.sql (por executar, sujeita a autorização). Só entradas confirmadas poderão ser distribuídas.")),
-    mtfH(So, { list: [["Total confirmado (base elegível)", mtfMZ(T.c)], ["Entradas pendentes (não elegíveis)", mtfMZ(T.p)], ["Entradas canceladas (não elegíveis)", mtfMZ(T.x)]] }),
-    mtfH(Co, { title: "Entradas confirmadas elegíveis para distribuição (mais recentes)", head: ["Referência", "Descrição", "Valor", "Confirmada em"], rows: conf.slice(0, 20).map((r) => [mtfRef(r), r.description, mtfMZ(r.amount), MTFDT(r.confirmed_at)]) }),
-    mtfNote("O saldo por distribuir não pode ser calculado sem registos de distribuição."));
+    mtfH("p", { className: "finance-note" }, "As distribuições são abatidas apenas do total de entradas confirmadas. A autorização e a validação do saldo são efectuadas no Supabase."),
+    error ? mtfH("section", { className: "card warn", role: "alert" }, error) : null,
+    notice ? mtfH("section", { className: "card", role: "status" }, notice) : null,
+    loading ? mtfH("section", { className: "card" }, "A carregar saldo e histórico…") : null,
+    data ? mtfH(So, { list: [
+      ["Total de entradas confirmadas", money(data.total_confirmed)],
+      ["Total distribuído (activo)", money(data.total_distributed)],
+      ["Saldo disponível", money(data.available_balance)]
+    ] }) : null,
+    data ? mtfH("section", { className: "card" },
+      mtfH("h2", null, "Registar distribuição"),
+      mtfH("form", { onSubmit: createDistribution, className: "finance-entry-form" },
+        mtfH("label", null, "Valor a distribuir (MT)",
+          mtfH("input", { type: "number", inputMode: "decimal", min: "0.01", step: "0.01", required: true, value: amount, onChange: ev => setAmount(ev.target.value), placeholder: "Ex.: 1500" })),
+        mtfH("label", null, "Descrição da distribuição",
+          mtfH("input", { type: "text", maxLength: 500, required: true, value: description, onChange: ev => setDescription(ev.target.value), placeholder: "Escreva livremente a finalidade ou descrição" })),
+        mtfH("p", { className: "finance-note" }, "A descrição é de texto livre. O sistema não impõe categorias nem destinatários pré-definidos."),
+        mtfH("button", { className: "primary", type: "submit", disabled: busy || loading }, busy ? "A guardar…" : "Registar distribuição")
+      )
+    ) : null,
+    data ? mtfH(Co, { title: "Histórico de distribuições activas", head: ["Descrição", "Valor", "Responsável", "Data", "Acções"], rows: activeHistory.map(d => [
+      d.description,
+      money(d.amount),
+      d.created_by_name || (d.created_by ? String(d.created_by).slice(0, 8) : "—"),
+      date(d.created_at),
+      cancelId === d.id
+        ? mtfH("div", { className: "finance-cancel" },
+            mtfH("textarea", { value: cancelReason, rows: 2, placeholder: "Motivo do cancelamento", onChange: ev => setCancelReason(ev.target.value) }),
+            mtfH("button", { type: "button", disabled: busy, onClick: () => cancelDistribution(d.id) }, "Confirmar cancelamento"),
+            mtfH("button", { type: "button", disabled: busy, onClick: () => { setCancelId(""); setCancelReason(""); } }, "Voltar"))
+        : mtfH("button", { type: "button", disabled: busy, onClick: () => { setCancelId(d.id); setCancelReason(""); } }, "Cancelar")
+    ]) }) : null,
+    data ? mtfH(Co, { title: "Distribuições canceladas", head: ["Descrição", "Valor", "Responsável", "Data", "Motivo"], rows: cancelledHistory.map(d => [
+      d.description, money(d.amount),
+      d.created_by_name || (d.created_by ? String(d.created_by).slice(0, 8) : "—"),
+      date(d.created_at), d.cancellation_reason || "—"
+    ]) }) : null,
+    error ? mtfH("button", { type: "button", className: "primary", onClick: () => setReload(x => x + 1) }, "Tentar novamente") : null
+  );
 }
 function MTFCompany() {
   const [name, setName] = l.useState(() => mtfBrand().name), [logo, setLogo] = l.useState(() => mtfBrand().logo), [msg, setMsg] = l.useState("");
