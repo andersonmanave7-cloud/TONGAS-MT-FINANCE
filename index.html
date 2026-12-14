@@ -183,7 +183,7 @@ async function mtfLoadEntries() {
   if (!Qa) throw Error("Ligação ao Supabase não configurada.");
   const rows = []; let from = 0;
   for (;;) {
-    const { data, error } = await Qa.from("finance_entries").select("id,amount,description,received_by,created_by,status,confirmed_by,confirmed_at,cancelled_by,cancelled_at,cancellation_reason,created_at,updated_at").order("created_at", { ascending: false }).order("id").range(from, from + 999);
+    const { data, error } = await Qa.from("finance_entries").select("id,amount,description,received_by,created_by,status,confirmed_by,confirmed_at,cancelled_by,cancelled_at,cancellation_reason,source_order_id,created_at,updated_at").order("created_at", { ascending: false }).order("id").range(from, from + 999);
     if (error) throw Error(error.message);
     rows.push(...data);
     if (data.length < 1000) return rows.map((r) => ({ ...r, amount: Number(r.amount) || 0 }));
