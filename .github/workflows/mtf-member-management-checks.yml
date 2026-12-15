@@ -1,0 +1,37 @@
+name: MULT TRADE Finance checks
+
+on:
+  push:
+    branches:
+      - feat/mtf-member-management
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Check member management Edge Function
+        run: deno check supabase/functions/mtf-members-admin/index.ts
+
+      - name: Check inline JavaScript in production HTML
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
+            .map(match => match[1])
+            .filter(source => source.trim().length > 0);
+          if (scripts.length === 0) throw new Error('No inline scripts found.');
+          scripts.forEach((source, index) => new Function(source));
+          console.log(`Validated ${scripts.length} inline script(s).`);
+          NODE
