@@ -60,6 +60,7 @@ export default {
         }));
 
         return reply({
+          current_user_id: ctx.userClaims?.id ?? null,
           members,
           roles: [
             { code: "finance", label: "Financeiro" },
