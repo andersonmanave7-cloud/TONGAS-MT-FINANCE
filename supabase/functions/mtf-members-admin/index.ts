@@ -118,7 +118,7 @@ export default {
         const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
 
         if (!userId) return reply({ error: "Identificador do utilizador em falta." }, 400);
-        if (userId === ctx.userClaims?.sub) {
+        if (userId === ctx.userClaims?.id) {
           return reply({ error: "Não pode alterar o próprio perfil nesta operação." }, 400);
         }
 
