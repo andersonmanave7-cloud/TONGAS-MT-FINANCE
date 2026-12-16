@@ -1,0 +1,28 @@
+name: Deploy MULT TRADE Finance member management
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy-members-admin:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_ID: dmpfqpipgxfgunhwcaty
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v2
+        with:
+          version: latest
+
+      - name: Validate Edge Function
+        run: deno check supabase/functions/mtf-members-admin/index.ts
+        shell: bash
+
+      - name: Deploy only mtf-members-admin
+        run: supabase functions deploy mtf-members-admin --project-ref "$SUPABASE_PROJECT_ID" --use-api
+        shell: bash
