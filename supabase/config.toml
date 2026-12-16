@@ -1,0 +1,4 @@
+project_id = "dmpfqpipgxfgunhwcaty"
+
+[functions.mtf-members-admin]
+verify_jwt = true
