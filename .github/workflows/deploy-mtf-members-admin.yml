@@ -29,5 +29,5 @@ jobs:
         shell: bash
 
       - name: Deploy only mtf-members-admin
-        run: supabase functions deploy mtf-members-admin --project-ref "$SUPABASE_PROJECT_ID" --use-api
+        run: supabase functions deploy mtf-members-admin --remote="$SUPABASE_PROJECT_ID" --use-api --yes
         shell: bash
