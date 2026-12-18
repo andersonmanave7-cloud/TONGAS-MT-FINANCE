@@ -7,7 +7,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const MANAGEABLE_ROLES = ["finance", "operator", "technical_support"];
+const MANAGEABLE_ROLES = ["finance", "operator", "technical_support", "director"];
 
 function reply(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -66,6 +66,7 @@ export default {
             { code: "finance", label: "Financeiro" },
             { code: "operator", label: "Operador" },
             { code: "technical_support", label: "Técnico externo" },
+            { code: "director", label: "Diretor" },
           ],
         });
       }
