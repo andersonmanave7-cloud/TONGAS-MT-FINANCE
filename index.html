@@ -491,7 +491,18 @@ function MTFOrderPayments({ days }) {
       "A confirmação cria uma entrada financeira confirmada e marca o pagamento como pago. A rejeição exige motivo, cria registo cancelado e marca o pagamento como rejeitado. Nenhuma das acções confirma ou cancela a encomenda.")
   );
 }
-function MTFConfirm({ days }) { return mtfH(MTFOrderPayments, { days }); }
+function MTFConfirm({ days }) {
+  return mtfH(I.Fragment, null,
+    mtfH("section", { className: "card" },
+      mtfH("h2", null, "Pagamentos das encomendas Tongas BBQ"),
+      mtfH(MTFOrderPayments, { days })
+    ),
+    mtfH("section", { className: "card" },
+      mtfH("h2", null, "Entradas financeiras registadas manualmente"),
+      mtfH(FinanceEntries, { page: "Pagamentos", days })
+    )
+  );
+}
 const MTFROUTE = { "Relatórios": MTFReports, Dashboard: MTFDashboard, "Entradas de caixa": FinanceEntries, "Confirmação": MTFConfirm, "Fluxo de caixa": MTFCashflow, Accounting: MTFAccounting, "Financial Intelligence": MTFIntel };
 
 (0,u.createRoot)(document.getElementById(`root`)).render((0,I.jsx)(go,{}));</script></body>
