@@ -397,7 +397,21 @@ function MTFOrderPayments({ days }) {
           .order("created_at", { ascending: true });
         const { data, error: queryError } = await q;
         if (queryError) throw queryError;
-        if (active) { setOrders(data || []); setError(""); }
+        const orderRows = data || [];
+        const orderIds = orderRows.map(row => row.id);
+        let itemsByOrder = {};
+        if (orderIds.length) {
+          const { data: itemRows, error: itemError } = await Qa
+            .from("order_items")
+            .select("id,order_id,product_name,quantity,unit_price,subtotal")
+            .in("order_id", orderIds);
+          if (itemError) throw itemError;
+          for (const item of itemRows || []) {
+            (itemsByOrder[item.order_id] ||= []).push(item);
+          }
+        }
+        const enriched = orderRows.map(row => ({ ...row, items: itemsByOrder[row.id] || [] }));
+        if (active) { setOrders(enriched); setError(""); }
       } catch (e) {
         if (active) setError(e.message || "Não foi possível carregar pagamentos pendentes.");
       } finally { loading = false; }
@@ -452,11 +466,19 @@ function MTFOrderPayments({ days }) {
       mtfH("h2", null, "Encomendas com pagamento pendente"),
       mtfH(Co, {
         title: "Confirmação / rejeição de pagamentos",
-        head: ["Pedido", "Cliente", "Telefone", "Valor", "Método", "Estado do pedido", "Acção"],
+        head: ["Pedido", "Cliente", "Telefone", "Produtos encomendados", "Valor", "Método", "Estado do pedido", "Acção"],
         rows: pending.map(row => [
           row.order_number || String(row.id).slice(0, 8),
           row.customer_name || "—",
           row.customer_phone || "—",
+          mtfH("div", { className: "finance-order-items" },
+            ...(row.items || []).length
+              ? row.items.map(item => mtfH("div", { key: item.id },
+                  String(item.quantity) + "× " + (item.product_name || "Produto") +
+                  " — " + mtfMZ(item.subtotal ?? Number(item.unit_price || 0) * Number(item.quantity || 0))
+                ))
+              : [mtfH("span", null, "Produtos não encontrados")]
+          ),
           mtfMZ(row.total),
           row.payment_method || "—",
           row.status || "—",
