@@ -376,7 +376,122 @@ function MTFReports() {
     mtfH("button", { className: "primary", type: "button", disabled: !rows.length, onClick: () => mtfCsv("relatorio-entradas-" + type, head, rows.map(line)) }, "Exportar CSV"),
     mtfNote("O relatório \"Todas\" soma pendentes e canceladas ao total apenas para contagem; só as confirmadas representam dinheiro recebido."));
 }
-function MTFConfirm({ days }) { return (0, I.jsx)(FinanceEntries, { page: "Pagamentos", days }); }
+function MTFOrderPayments({ days }) {
+  const [orders, setOrders] = l.useState(null);
+  const [error, setError] = l.useState("");
+  const [notice, setNotice] = l.useState("");
+  const [busyId, setBusyId] = l.useState(null);
+  const [rejectId, setRejectId] = l.useState(null);
+  const [reason, setReason] = l.useState("");
+  const [reload, setReload] = l.useState(0);
+  l.useEffect(() => {
+    let active = true, loading = false;
+    async function load() {
+      if (loading || !active || document.visibilityState === "hidden") return;
+      loading = true;
+      try {
+        if (!Qa) throw Error("Ligação ao Supabase não configurada.");
+        let q = Qa.from("orders")
+          .select("id,order_number,customer_name,customer_phone,total,payment_method,payment_status,status,created_at")
+          .eq("payment_status", "pending")
+          .order("created_at", { ascending: true });
+        const { data, error: queryError } = await q;
+        if (queryError) throw queryError;
+        if (active) { setOrders(data || []); setError(""); }
+      } catch (e) {
+        if (active) setError(e.message || "Não foi possível carregar pagamentos pendentes.");
+      } finally { loading = false; }
+    }
+    setOrders(null);
+    load();
+    const timer = setInterval(load, 10000);
+    const refresh = () => { if (document.visibilityState === "visible") load(); };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [reload]);
+  async function process(row, action) {
+    const why = reason.trim();
+    if (action === "reject" && !why) { setNotice("Indique o motivo da rejeição."); return; }
+    setBusyId(row.id); setNotice("");
+    try {
+      if (!Qa) throw Error("Ligação ao Supabase não configurada.");
+      const { data, error: rpcError } = await Qa.rpc("finance_process_order_payment", {
+        p_order_id: row.id,
+        p_action: action,
+        p_reason: action === "reject" ? why : null
+      });
+      if (rpcError) throw rpcError;
+      if (!data || data.success !== true) throw Error("O Supabase não confirmou a operação.");
+      setNotice(action === "confirm"
+        ? "Pagamento " + row.order_number + " confirmado e entrada financeira criada."
+        : "Pagamento " + row.order_number + " rejeitado. Motivo registado.");
+      setRejectId(null); setReason(""); setReload(x => x + 1);
+    } catch (e) {
+      setNotice("Operação não concluída: " + (e.message || "erro desconhecido"));
+    } finally { setBusyId(null); }
+  }
+  const pending = orders || [];
+  const total = pending.reduce((sum, r) => sum + (Number(r.total) || 0), 0);
+  return mtfH(I.Fragment, null,
+    mtfH("p", { className: "finance-note" },
+      "Confirmação de pagamentos recebidos através das encomendas Tongas. Este processo altera apenas o estado do pagamento; o estado operacional da encomenda (WhatsApp/preparação/entrega) permanece independente."),
+    error ? mtfH("p", { className: "card warn", role: "alert" }, error) : null,
+    notice ? mtfH("p", { className: "card", role: "status" }, notice) : null,
+    mtfH(So, { list: [
+      ["Pagamentos por confirmar", orders === null ? "A carregar…" : pending.length],
+      ["Valor pendente", orders === null ? "—" : mtfMZ(total)]
+    ] }),
+    orders === null && !error ? mtfH("p", null, "A carregar pagamentos pendentes…") : null,
+    mtfH("section", { className: "card" },
+      mtfH("h2", null, "Encomendas com pagamento pendente"),
+      mtfH(Co, {
+        title: "Confirmação / rejeição de pagamentos",
+        head: ["Pedido", "Cliente", "Telefone", "Valor", "Método", "Estado do pedido", "Acção"],
+        rows: pending.map(row => [
+          row.order_number || String(row.id).slice(0, 8),
+          row.customer_name || "—",
+          row.customer_phone || "—",
+          mtfMZ(row.total),
+          row.payment_method || "—",
+          row.status || "—",
+          mtfH("div", { className: "finance-actions" },
+            mtfH("button", {
+              type: "button", className: "primary", disabled: !!busyId,
+              onClick: () => process(row, "confirm")
+            }, busyId === row.id ? "A processar…" : "Confirmar pagamento"),
+            rejectId === row.id
+              ? mtfH("div", { className: "finance-cancel" },
+                  mtfH("textarea", {
+                    value: reason, rows: 2, placeholder: "Motivo obrigatório da rejeição",
+                    onChange: ev => setReason(ev.target.value)
+                  }),
+                  mtfH("button", {
+                    type: "button", disabled: !!busyId,
+                    onClick: () => process(row, "reject")
+                  }, "Confirmar rejeição"),
+                  mtfH("button", {
+                    type: "button", disabled: !!busyId,
+                    onClick: () => { setRejectId(null); setReason(""); }
+                  }, "Voltar"))
+              : mtfH("button", {
+                  type: "button", disabled: !!busyId,
+                  onClick: () => { setRejectId(row.id); setReason(""); }
+                }, "Rejeitar")
+          )
+        ])
+      })
+    ),
+    mtfH("p", { className: "finance-note" },
+      "A confirmação cria uma entrada financeira confirmada e marca o pagamento como pago. A rejeição exige motivo, cria registo cancelado e marca o pagamento como rejeitado. Nenhuma das acções confirma ou cancela a encomenda.")
+  );
+}
+function MTFConfirm({ days }) { return mtfH(MTFOrderPayments, { days }); }
 const MTFROUTE = { "Relatórios": MTFReports, Dashboard: MTFDashboard, "Entradas de caixa": FinanceEntries, "Confirmação": MTFConfirm, "Fluxo de caixa": MTFCashflow, Accounting: MTFAccounting, "Financial Intelligence": MTFIntel };
 
 (0,u.createRoot)(document.getElementById(`root`)).render((0,I.jsx)(go,{}));</script></body>
