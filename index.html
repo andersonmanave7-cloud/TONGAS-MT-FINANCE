@@ -119,21 +119,16 @@ function wo({page:e,days:t}){if(MTFROUTE[e])return(0,I.jsx)(MTFROUTE[e],{page:e,
   if(!Qa){setError("Ligação ao Supabase indisponível.");setLoading(false);return}
   setLoading(true);setError("");
   try{
-   const [{data:u,error:ue},{data:r,error:re},{data:p,error:pe},{data:rp,error:rpe},{data:up,error:upe},perm,usr]=await Promise.all([
+   const [{data:u,error:ue},{data:session,error:se}]=await Promise.all([
     Qa.functions.invoke("mtf-members-admin",{body:{action:"list"}}),
-    Qa.from("bi_roles").select("code,name,description").order("name"),
-    Qa.from("bi_permissions").select("code,description").order("code"),
-    Qa.from("bi_role_permissions").select("role_code,permission_code"),
-    Qa.from("bi_user_permissions").select("user_id,permission_code,allowed,granted_by"),
-    Qa.rpc("finance_has_permission",{p_permission:"users.manage"}),
     Qa.auth.getUser()
    ]);
-   if(ue)throw ue;if(perm.error) throw perm.error;
-   if(!perm.data) throw Error("A conta atual não tem autorização para gerir membros.");
-   if(re)throw re;if(pe)throw pe;if(rpe)throw rpe;if(upe)throw upe;
+   if(ue)throw ue;if(se)throw se;
+   if(u?.error)throw Error(u.error);
    const list=u?.members||u?.data?.members||[];
    if(!Array.isArray(list))throw Error("Resposta inválida da função de gestão de membros.");
-   setMembers(list);setRoles(r||[]);setPermissions(p||[]);setRolePerms(rp||[]);setOverrides(up||[]);setActor(usr?.data?.user||null);setActorRole(u?.actor_role||"");setCanManage(true);
+   if(u?.can_manage!==true)throw Error("A conta atual não tem autorização para gerir membros.");
+   setMembers(list);setRoles(u.roles||[]);setPermissions(u.permissions||[]);setRolePerms(u.role_permissions||[]);setOverrides(u.user_permissions||[]);setActor(session?.user||null);setActorRole(u?.actor_role||"");setCanManage(true);
   }catch(e){setError(e?.message||"Não foi possível carregar a gestão de membros.");setCanManage(false)}finally{setLoading(false)}
  }
  (0,l.useEffect)(()=>{load()},[]);
