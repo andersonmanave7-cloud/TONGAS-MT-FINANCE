@@ -40,34 +40,40 @@ export default {
       const admin = ctx.supabaseAdmin;
 
       if (action === "list") {
-        const [profilesResult, usersResult] = await Promise.all([
+        const [profilesResult, usersResult, rolesResult, permissionsResult, rolePermissionsResult, userPermissionsResult] = await Promise.all([
           admin.from("bi_profiles")
             .select("user_id, full_name, role_code, is_active, created_at, updated_at")
             .order("created_at", { ascending: false }),
           admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
+          admin.from("bi_roles").select("code,name,description").order("name"),
+          admin.from("bi_permissions").select("code,description").order("code"),
+          admin.from("bi_role_permissions").select("role_code,permission_code"),
+          admin.from("bi_user_permissions").select("user_id,permission_code,allowed,granted_by"),
         ]);
 
-        if (profilesResult.error) throw profilesResult.error;
+        for (const result of [profilesResult, rolesResult, permissionsResult, rolePermissionsResult, userPermissionsResult]) {
+          if (result.error) throw result.error;
+        }
         if (usersResult.error) throw usersResult.error;
 
         const emails = new Map(
           (usersResult.data.users ?? []).map((user) => [user.id, user.email ?? ""]),
         );
-
         const members = (profilesResult.data ?? []).map((profile) => ({
           ...profile,
           email: emails.get(profile.user_id) ?? "",
         }));
+        const actorProfile = members.find((profile) => profile.user_id === ctx.userClaims?.id);
 
         return reply({
+          can_manage: true,
           current_user_id: ctx.userClaims?.id ?? null,
+          actor_role: actorProfile?.role_code ?? "",
           members,
-          roles: [
-            { code: "finance", label: "Financeiro" },
-            { code: "operator", label: "Operador" },
-            { code: "technical_support", label: "Técnico externo" },
-            { code: "director", label: "Diretor" },
-          ],
+          roles: rolesResult.data ?? [],
+          permissions: permissionsResult.data ?? [],
+          role_permissions: rolePermissionsResult.data ?? [],
+          user_permissions: userPermissionsResult.data ?? [],
         });
       }
 
