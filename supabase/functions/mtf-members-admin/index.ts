@@ -167,6 +167,77 @@ export default {
         return reply({ success: true, message: "Perfil do membro actualizado." });
       }
 
+      if (action === "set_role_permission") {
+        const roleCode = cleanText(payload?.role_code, 40);
+        const permissionCode = cleanText(payload?.permission_code, 120);
+        const allowed = payload?.allowed;
+        if (!MANAGEABLE_ROLES.includes(roleCode)) {
+          return reply({ error: "Este cargo é protegido e não pode ser alterado nesta interface." }, 403);
+        }
+        if (!permissionCode || typeof allowed !== "boolean") {
+          return reply({ error: "Cargo, permissão ou estado inválido." }, 400);
+        }
+        const [{ data: roleRow, error: roleError }, { data: permissionRow, error: permissionLookupError }] = await Promise.all([
+          admin.from("bi_roles").select("code").eq("code", roleCode).maybeSingle(),
+          admin.from("bi_permissions").select("code").eq("code", permissionCode).maybeSingle(),
+        ]);
+        if (roleError) throw roleError;
+        if (permissionLookupError) throw permissionLookupError;
+        if (!roleRow || !permissionRow) return reply({ error: "O cargo ou a permissão não existe." }, 404);
+        if (allowed) {
+          const { error } = await admin.from("bi_role_permissions")
+            .upsert({ role_code: roleCode, permission_code: permissionCode }, {
+              onConflict: "role_code,permission_code",
+              ignoreDuplicates: true,
+            });
+          if (error) throw error;
+        } else {
+          const { error } = await admin.from("bi_role_permissions")
+            .delete().eq("role_code", roleCode).eq("permission_code", permissionCode);
+          if (error) throw error;
+        }
+        return reply({ success: true, action, role_code: roleCode, permission_code: permissionCode, allowed });
+      }
+
+      if (action === "set_user_permission") {
+        const userId = cleanText(payload?.user_id, 64);
+        const permissionCode = cleanText(payload?.permission_code, 120);
+        const value = cleanText(payload?.value, 20);
+        const actorId = ctx.userClaims?.id;
+        if (!userId || !permissionCode || !["default", "allow", "deny"].includes(value)) {
+          return reply({ error: "Utilizador, permissão ou valor inválido." }, 400);
+        }
+        if (!actorId || userId === actorId) {
+          return reply({ error: "Não pode alterar as permissões individuais da própria conta." }, 403);
+        }
+        const [{ data: target, error: targetError }, { data: permissionRow, error: permissionLookupError }] = await Promise.all([
+          admin.from("bi_profiles").select("user_id, role_code").eq("user_id", userId).maybeSingle(),
+          admin.from("bi_permissions").select("code").eq("code", permissionCode).maybeSingle(),
+        ]);
+        if (targetError) throw targetError;
+        if (permissionLookupError) throw permissionLookupError;
+        if (!target || !permissionRow) return reply({ error: "O utilizador ou a permissão não existe." }, 404);
+        if (!MANAGEABLE_ROLES.includes(target.role_code)) {
+          return reply({ error: "As permissões individuais deste perfil administrativo estão protegidas." }, 403);
+        }
+        if (value === "default") {
+          const { error } = await admin.from("bi_user_permissions")
+            .delete().eq("user_id", userId).eq("permission_code", permissionCode);
+          if (error) throw error;
+        } else {
+          const { error } = await admin.from("bi_user_permissions")
+            .upsert({
+              user_id: userId,
+              permission_code: permissionCode,
+              allowed: value === "allow",
+              granted_by: actorId,
+              updated_at: new Date().toISOString(),
+            }, { onConflict: "user_id,permission_code" });
+          if (error) throw error;
+        }
+        return reply({ success: true, action, user_id: userId, permission_code: permissionCode, value });
+      }
+
       return reply({ error: "Acção não reconhecida." }, 400);
     } catch (error) {
       console.error("mtf-members-admin:", error);
